@@ -1,0 +1,34 @@
+name: build-mod
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: nttld/setup-ndk@v1
+        id: ndk
+        with:
+          ndk-version: r26d
+
+      - name: Ambil header AML (AndroidModLoader)
+        run: git clone --depth 1 https://github.com/RusJJ/AndroidModLoader.git aml
+
+      - name: Build
+        run: |
+          HDR=$(find aml -name amlmod.h | head -1)
+          echo "amlmod.h ada di: $HDR"
+          AML_INC=$(dirname "$(dirname "$HDR")")
+          "${{ steps.ndk.outputs.ndk-path }}/ndk-build" \
+            NDK_PROJECT_PATH=. \
+            APP_BUILD_SCRIPT=jni/Android.mk \
+            NDK_APPLICATION_MK=jni/Application.mk \
+            AML_INC="$AML_INC"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: libSAThsFixDist
+          path: libs/**/libSAThsFixDist.so
